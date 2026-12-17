@@ -1,0 +1,12 @@
+version: 2
+updated: 2026-01-20
+
+channels:
+  linkedin:
+    active: true
+    format: "text post, optional single image"
+    length_words: [150, 220]
+    title: "first line in Unicode bold"
+    links: "first comment only"
+    hashtags: "3, specific (#SRE #Reliability #Postmortem), no #motivation"
+    first_comment: "postmortem link and any other sources"

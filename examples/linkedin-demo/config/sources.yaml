@@ -1,0 +1,21 @@
+version: 2
+updated: 2026-01-20
+# FICTIONAL DEMO: all sources below are made up.
+
+watch:
+  - name: "Public postmortems feed (fictional)"
+    url: "https://postmortems.example/feed"
+  - name: "Status page digest (fictional)"
+    url: "https://statusdigest.example/"
+
+borrow_from:
+  - name: "Aviation incident reports (fictional mirror)"
+    url: "https://air-incidents.example/"
+    note: "checklists, alarm fatigue, automation surprises → on-call posts"
+
+primary_sources:
+  - the company's own postmortem
+  - the responding engineer's own blog
+  - vendor documentation
+
+freshness_hours: 72

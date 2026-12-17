@@ -1,0 +1,13 @@
+version: 1
+updated: 2026-12-17
+# Template. Run `setup` or edit by hand. Example: examples/linkedin-demo/config/channels.yaml
+
+channels:
+  linkedin:
+    active: true
+    format: "text post, optional single image"
+    length_words: [150, 250]
+    title: "<none | first line | first line in Unicode bold>"
+    links: "<in body | first comment only>"
+    hashtags: "<count and policy>"
+    first_comment: "<what goes there, if anything>"

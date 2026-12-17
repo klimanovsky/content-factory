@@ -1,0 +1,10 @@
+version: 1
+updated: 2026-01-10
+
+timezone: "Europe/Berlin"
+work_week: [mon, tue, wed, thu, fri]
+end_of_week: fri
+posts_per_week: 2
+post_days: [tue, thu]
+post_time: "08:30"
+research_day: mon

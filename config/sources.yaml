@@ -1,0 +1,22 @@
+version: 1
+updated: 2026-12-17
+# Template. Run `setup` or edit by hand. Example: examples/linkedin-demo/config/sources.yaml
+
+# Media you publish into and want to watch for topics.
+watch:
+  - name: "<site, newsletter or person>"
+    url: "<https://...>"
+
+# Adjacent media whose trends can be moved to your channel.
+borrow_from:
+  - name: "<adjacent field or media>"
+    note: "<how a topic from there becomes a topic for you>"
+
+# Where to verify facts first.
+primary_sources:
+  - official company blogs and press releases
+  - regulatory filings and court records
+  - official docs and standards
+  - the author's or engineer's own blog, talk or paper
+
+freshness_hours: 72

@@ -1,0 +1,11 @@
+version: 1
+updated: 2026-12-17
+# Template. Run `setup` or edit by hand. Example: examples/linkedin-demo/config/schedule.yaml
+
+timezone: "<IANA zone, e.g. Europe/Berlin>"
+work_week: [mon, tue, wed, thu, fri]
+end_of_week: fri
+posts_per_week: 2
+post_days: [tue, thu]
+post_time: "09:00"
+research_day: mon
