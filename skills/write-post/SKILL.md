@@ -30,7 +30,7 @@ Check against `voice.md` line by line. The usual misses:
 - Time words that clash with `config/author.md` (e.g. the author's end of week).
 
 ## Write
-`content/drafts/<slug>/post.md`:
+One post per target channel: `content/drafts/<slug>/post.md` for the first channel, `post.<channel>.md` for each other one (e.g. `post.telegram.md`), each in that channel's format from `config/channels.yaml`. A post file looks like:
 ```markdown
 <Title in Unicode bold>
 
@@ -42,6 +42,7 @@ Check against `voice.md` line by line. The usual misses:
 First comment:
 <source names and links, optional aside>
 ```
+`content/drafts/<slug>/meta.yaml`: slug, title, channels, status (see `automation/prompts/produce.md` for the fields).
 `content/drafts/<slug>/sources.md`: every factual claim in the post, the exact wording used, the source link, and the quote or number from the source.
 
 ## Then

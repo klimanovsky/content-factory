@@ -24,9 +24,15 @@ No framework, no server, no vendor lock-in. Everything is Markdown and YAML in a
    ./scripts/link-skills.sh            # .claude/skills, .agents/skills, .github/skills, .cursor/skills
    ```
 3. Run the setup interview: say **"run setup"** (or `/setup` in Claude Code). Every question can be skipped.
-4. Then: "research topics for this week", "write a post about #2", "fact-check the draft", "plan next week".
+4. Then: "research topics for this week", "write a post about #2", "fact-check the draft", "plan next week". Or switch on the automation below.
 
 `config/` ships as blank templates with sensible defaults. To see what a filled-in factory looks like, open `examples/linkedin-demo/`: a fictional author, fictional sources and one LinkedIn post taken through every step, from the idea digest to the fact-check that catches a mistake.
+
+## Automation
+
+The factory can run unattended in GitHub Actions: a weekly cron researches topics, drops a digest into `content/ideas/`, and that kicks off writing, an isolated fact-check (up to 2 rewrite rounds), a visual and a calendar slot. Each post arrives as a pull request. **Merge = approved. Comment `/revise ...` = rewrite. Close = drop.** Publishing stays manual, on any platform you use.
+
+It ships switched off. Guards: a master switch, a weekly budget, per-run spend and turn caps, one run at a time, and a weekly report. Setup and details: [`docs/automation.md`](docs/automation.md).
 
 ## Settings and versioning
 
@@ -58,7 +64,7 @@ If you use git, history is there as well. The `.bak` files are for people who do
 
 Portable: rules, voice, sources, skills, scripts, the calendar. They are plain files.
 
-Not portable, by nature: web search, scheduled runs, and publishing. Every ecosystem does these differently. The skills say what they need ("search the web for...") and degrade gracefully when a tool is missing. For schedules, the simplest vendor-neutral option is a cron job or a GitHub Actions `schedule:` workflow that runs your agent's CLI with a prompt like "run research-topics".
+Not portable, by nature: web search, scheduled runs, and publishing. The skills say what they need ("search the web for...") and degrade gracefully when a tool is missing. Scheduling ships as GitHub Actions workflows (see Automation); swapping the agent inside them is one step per workflow.
 
 Publishing stays manual on purpose: the last click is yours.
 
@@ -70,8 +76,12 @@ CLAUDE.md            points Claude Code to AGENTS.md
 config/              the author: voice, channels, sources, fact policy, visuals, schedule
 skills/              one folder per role, SKILL.md inside
 agents/              prompt for the isolated fact-checker
-scripts/             deterministic helpers: config versioning, post stats, skill linking
-content/             ideas/ drafts/ published/ calendar.csv
+scripts/             deterministic helpers: config versioning, calendar, budget, reports
+automation/prompts/  instructions for unattended runs
+.github/workflows/   research, produce, revise, housekeeping
+docs/                automation guide
+content/             ideas/ drafts/ published/ calendar.csv (generated)
+usage/               one row per AI run, for budgets and reports
 author-examples/     your own texts, saved by setup
 examples/            a fully worked, fictional demo (linkedin-demo/)
 .backups/            numbered .bak copies of old settings (never read by skills)

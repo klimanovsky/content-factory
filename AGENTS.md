@@ -26,11 +26,18 @@ fact-check ──► content/drafts/<slug>/factcheck.md    (fresh context if pos
 pick-visual ──► content/drafts/<slug>/visual.*  + visual.md
         │
         ▼
-plan-calendar ──► content/calendar.csv
+plan-calendar ──► slot in content/drafts/<slug>/meta.yaml
         │
         ▼
-author publishes by hand ──► move folder to content/published/<date>-<slug>/
+pull request per post ──► author merges = approved   (/revise comment = rewrite)
+        │
+        ▼
+author publishes by hand ──► scripts/mark_published.py moves it to content/published/
 ```
+
+`content/calendar.csv` is generated from the `meta.yaml` files by `scripts/calendar_sync.py`. Never edit it by hand.
+
+The whole loop can run unattended in GitHub Actions; see `docs/automation.md`. When you run inside it, the prompt files in `automation/prompts/` are your instructions.
 
 Each step reads the previous step's files from disk. Don't rely on chat memory between steps: another agent, or another tool, may run the next step.
 
@@ -43,7 +50,7 @@ Each step reads the previous step's files from disk. Don't rely on chat memory b
 | Fact-checker | `fact-check` | fact-policy, the draft, its sources. Nothing else |
 | Art director | (document) `config/visual-style.md` | — |
 | Photo editor | `pick-visual` | visual-style, the draft |
-| Managing editor + social media | `plan-calendar` | schedule, channels, promotion, calendar |
+| Managing editor + social media | `plan-calendar` | schedule, channels, promotion, drafts' meta.yaml |
 | Onboarding | `setup` | all of `config/` |
 
 ## Settings files
@@ -59,6 +66,7 @@ Each step reads the previous step's files from disk. Don't rely on chat memory b
 | `config/schedule.yaml` | Cadence, days, time zone, work week |
 | `config/promotion.md` | Hashtag policy, where to cross-post |
 | `config/story-bank.md` | Ready-made story ideas with sources |
+| `config/automation.yaml` | Model, limits and budgets for unattended runs |
 
 Only the `setup` skill changes these files, and only through `scripts/apply_config.py`. If the user asks another skill to change a rule ("never use the word X"), make the change through `scripts/apply_config.py` too, so it gets a backup and a changelog line.
 

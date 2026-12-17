@@ -1,0 +1,50 @@
+# Keeps content/calendar.csv in sync after merges, and files a weekly report
+# as an issue: spend vs budget, runs, approved and published posts.
+# Uses no AI and costs nothing.
+name: Factory · housekeeping
+
+on:
+  push:
+    branches: [main]
+    paths: ["content/drafts/**", "content/published/**"]
+  schedule:
+    - cron: "0 7 * * 4"   # Thursdays 07:00 UTC: weekly report. Edit to taste.
+  workflow_dispatch: {}
+
+concurrency:
+  group: content-factory-housekeeping
+  cancel-in-progress: false
+
+jobs:
+  calendar:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+      - name: Approve merged drafts and rebuild the calendar
+        run: |
+          python3 scripts/calendar_sync.py --approve
+          git config user.name "content-factory[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content
+          git diff --cached --quiet || { git commit -q -m "Calendar sync"; git push -q; }
+
+  report:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: File the weekly report
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/weekly_report.py > /tmp/report.md
+          open=$(gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" --jq '[.[] | select(.head.ref | startswith("draft/"))] | length')
+          printf '\n**Drafts waiting for your review:** %s open pull requests\n' "$open" >> /tmp/report.md
+          gh api "repos/${{ github.repository }}/issues" -f title="Factory report $(date -u +%F)" -F body=@/tmp/report.md --jq .html_url

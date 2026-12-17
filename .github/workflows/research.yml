@@ -1,0 +1,77 @@
+# Weekly research: scans sources, writes an idea digest to content/ideas/,
+# then starts the produce workflow on it.
+# Off until the repository variable FACTORY_ENABLED is "true".
+name: Factory · research
+
+on:
+  schedule:
+    - cron: "0 6 * * 0"   # Sundays 06:00 UTC. Edit to taste (UTC!), see docs/automation.md
+  workflow_dispatch: {}
+
+concurrency:
+  group: content-factory
+  cancel-in-progress: false
+
+jobs:
+  research:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      actions: write        # to start the produce workflow
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Read settings and check the weekly budget
+        id: cfg
+        run: python3 scripts/factory_config.py --github
+
+      - name: Stop if over the weekly budget
+        if: steps.cfg.outputs.over_budget == 'true'
+        run: |
+          echo "::warning::Weekly budget reached (\$${{ steps.cfg.outputs.spent_7d }} of \$${{ steps.cfg.outputs.weekly_budget_usd }}). Skipping."
+          exit 0
+
+      - name: Link skills and agents
+        if: steps.cfg.outputs.over_budget != 'true'
+        run: ./scripts/link-skills.sh
+
+      - name: Run the researcher
+        id: agent
+        if: steps.cfg.outputs.over_budget != 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Read automation/prompts/research.md and follow it.
+            TODAY: ${{ steps.cfg.outputs.today }}
+            POSTS_PER_RUN: ${{ steps.cfg.outputs.posts_per_run }}
+          claude_args: >-
+            --model ${{ steps.cfg.outputs.model }}
+            --max-turns ${{ steps.cfg.outputs.max_turns_research }}
+            --max-budget-usd ${{ steps.cfg.outputs.max_budget_usd_per_run }}
+            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch"
+
+      - name: Log usage
+        if: always() && steps.cfg.outputs.over_budget != 'true'
+        run: python3 scripts/usage_log.py research "${{ github.run_id }}" "${{ steps.agent.outputs.execution_file }}"
+
+      - name: Commit the digest and start produce
+        if: always() && steps.cfg.outputs.over_budget != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "content-factory[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          new=$(git status --porcelain --untracked-files=all content/ideas | awk '{print $2}' | head -1)
+          git add usage/usage.csv content/ideas
+          git diff --cached --quiet || git commit -q -m "Research digest ${new:-(none)}"
+          git push -q
+          if [ -n "$new" ]; then
+            gh workflow run produce.yml --ref "${{ github.ref_name }}" -f idea_file="$new"
+          else
+            echo "::warning::No digest written. See the run log."
+          fi

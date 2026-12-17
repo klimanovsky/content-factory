@@ -1,0 +1,98 @@
+# Idea digest → drafts → fact-check (fresh context, max N rewrites) → visual → slot.
+# Opens one pull request per post. Merge = approved. Nothing is ever published.
+# Starts when research finishes, when you push a new file to content/ideas/,
+# or by hand (Actions → Factory · produce → Run workflow).
+name: Factory · produce
+
+on:
+  workflow_dispatch:
+    inputs:
+      idea_file:
+        description: "Idea digest to work from, e.g. content/ideas/2026-12-20.md"
+        required: true
+  push:
+    branches: [main]
+    paths: ["content/ideas/**.md"]
+
+concurrency:
+  group: content-factory
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    if: vars.FACTORY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Which idea file
+        id: idea
+        env:
+          INPUT_FILE: ${{ inputs.idea_file }}
+        run: |
+          f="$INPUT_FILE"
+          [ -z "$f" ] && f=$(git diff --name-only --diff-filter=A HEAD~1 HEAD -- 'content/ideas/*.md' | head -1)
+          if [ -z "$f" ]; then echo "::notice::No new idea file in this push."; echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          case "$f" in content/ideas/*.md) ;; *) echo "::error::Not an idea file: '$f'"; exit 1;; esac
+          [ -f "$f" ] || { echo "::error::$f not found"; exit 1; }
+          echo "file=$f" >> "$GITHUB_OUTPUT"
+
+      - name: Read settings and check the weekly budget
+        id: cfg
+        if: steps.idea.outputs.skip != 'true'
+        run: python3 scripts/factory_config.py --github
+
+      - name: Stop if over the weekly budget
+        if: steps.cfg.outputs.over_budget == 'true' && steps.idea.outputs.skip != 'true'
+        run: echo "::warning::Weekly budget reached (\$${{ steps.cfg.outputs.spent_7d }}). Skipping."
+
+      - name: Link skills and agents
+        if: steps.cfg.outputs.over_budget != 'true' && steps.idea.outputs.skip != 'true'
+        run: ./scripts/link-skills.sh
+
+      - name: Write, fact-check, pick visuals, slot
+        id: agent
+        if: steps.cfg.outputs.over_budget != 'true' && steps.idea.outputs.skip != 'true'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            Read automation/prompts/produce.md and follow it.
+            IDEA_FILE: ${{ steps.idea.outputs.file }}
+            POSTS_PER_RUN: ${{ steps.cfg.outputs.posts_per_run }}
+            MAX_REWRITE_ROUNDS: ${{ steps.cfg.outputs.max_rewrite_rounds }}
+            TODAY: ${{ steps.cfg.outputs.today }}
+          claude_args: >-
+            --model ${{ steps.cfg.outputs.model }}
+            --max-turns ${{ steps.cfg.outputs.max_turns_produce }}
+            --max-budget-usd ${{ steps.cfg.outputs.max_budget_usd_per_run }}
+            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Task,Bash(python3 scripts/post_stats.py:*)"
+
+      - name: Log usage
+        if: always() && steps.cfg.outputs.over_budget != 'true' && steps.idea.outputs.skip != 'true'
+        run: python3 scripts/usage_log.py produce "${{ github.run_id }}" "${{ steps.agent.outputs.execution_file }}"
+
+      - name: Commit idea status and usage to main
+        if: always() && steps.cfg.outputs.over_budget != 'true' && steps.idea.outputs.skip != 'true'
+        run: |
+          git config user.name "content-factory[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add usage/usage.csv "${{ steps.idea.outputs.file }}"
+          git diff --cached --quiet || git commit -q -m "Produce run ${{ github.run_id }}: idea status, usage"
+          git push -q
+
+      - name: Open one pull request per draft
+        if: steps.cfg.outputs.over_budget != 'true' && steps.idea.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch -q origin "${{ github.ref_name }}"
+          ./scripts/open_draft_prs.sh "${{ github.ref_name }}" "${{ steps.idea.outputs.file }}"

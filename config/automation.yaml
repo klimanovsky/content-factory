@@ -1,0 +1,16 @@
+version: 1
+updated: 2026-12-17
+# Automation settings, read by .github/workflows/*.
+# The master switch is NOT here: it's the repository variable FACTORY_ENABLED
+# (Settings → Secrets and variables → Actions → Variables). Anything but "true" = off.
+# Schedules (cron) live in the workflow files, in UTC; see docs/automation.md.
+
+model: claude-opus-5-5          # any model id your agent accepts
+posts_per_run: 2                # ideas turned into drafts per research run
+max_rewrite_rounds: 2           # writer ↔ fact-checker loops before a draft is marked failed
+max_revisions_per_post: 5       # /revise requests per PR before the bot stops
+max_turns_research: 40
+max_turns_produce: 120
+max_turns_revise: 40
+max_budget_usd_per_run: 4       # hard stop for a single run (estimated spend)
+weekly_budget_usd: 20           # runs are skipped once the last 7 days reach this

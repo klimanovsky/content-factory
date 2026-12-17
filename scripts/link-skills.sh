@@ -19,3 +19,8 @@ for dir in .claude .agents .github .cursor; do
   fi
   echo "$dir/skills -> skills ($mode)"
 done
+# Subagents (Claude Code reads .claude/agents/)
+mkdir -p .claude
+rm -rf .claude/agents
+if [ "$mode" = copy ]; then cp -R agents .claude/agents; else ln -s ../agents .claude/agents; fi
+echo ".claude/agents -> agents ($mode)"
